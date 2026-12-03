@@ -190,7 +190,7 @@ table.summary tr.tot-row td.sh{color:var(--fg2)}
 <div class="game-info">
   <div class="gf"><label>Date</label><input type="date" id="game-date"></div>
   <div class="gf"><label>Opponent</label><input type="text" id="game-opp" placeholder="Opponent"></div>
-  <div class="gf" style="grid-column:span 2"><label>Tournament</label><input type="text" id="game-tourn" placeholder="Tournament (optional)"></div>
+  <div class="gf" style="grid-column:span 2"><label>Tournament</label><input type="text" id="game-tourn" placeholder="Tournament (optional)" list="tourn-list" autocomplete="off"><datalist id="tourn-list"></datalist></div>
 </div>
 
 <!-- tracker: tap buttons only, no counts -->
@@ -318,12 +318,37 @@ window.selectTeam=function(id){
 };
 function isAuth(){ return currentUser && APPROVED.indexOf(currentUser.email)>-1; }
 
+function loadTournamentNames(){
+  db.collection('playerStats').get().then(function(snap){
+    var seen={};
+    snap.forEach(function(d){
+      var t=d.data().tournament;
+      if(t&&t.trim()) seen[t.trim()]=1;
+    });
+    var dl=document.getElementById('tourn-list');
+    dl.innerHTML='';
+    Object.keys(seen).sort().forEach(function(name){
+      var opt=document.createElement('option');
+      opt.value=name;
+      dl.appendChild(opt);
+    });
+  }).catch(function(){});
+}
+
 auth.onAuthStateChanged(function(u){
   currentUser=u;
   var s=document.getElementById('auth-status'), b=document.getElementById('btn-auth');
-  if(u&&isAuth()){s.textContent='✓ '+u.email;s.className='ok';b.textContent='Sign Out';b.className='btn-auth out';}
-  else if(u){s.textContent='Not authorized';s.className='';b.textContent='Sign Out';b.className='btn-auth out';}
-  else{s.textContent='Not signed in';s.className='';b.textContent='Sign In';b.className='btn-auth';}
+  if(u&&isAuth()){
+    s.textContent='✓ '+u.email;s.className='ok';
+    b.textContent='Sign Out';b.className='btn-auth out';
+    loadTournamentNames();
+  } else if(u){
+    s.textContent='Not authorized';s.className='';
+    b.textContent='Sign Out';b.className='btn-auth out';
+  } else{
+    s.textContent='Not signed in';s.className='';
+    b.textContent='Sign In';b.className='btn-auth';
+  }
 });
 document.getElementById('btn-auth').addEventListener('click',function(){
   currentUser?auth.signOut():auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function(){showToast('Sign in failed',true);});
