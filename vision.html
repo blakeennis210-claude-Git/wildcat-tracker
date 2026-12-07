@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WildCat Vision - Upload Game Film</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --border: #2a2a3a;
+    --accent: #f5a623;
+    --accent2: #1a73e8;
+    --fg: #e8e8f0;
+    --fg2: #9090a8;
+    --success: #34a853;
+    --error: #ea4335;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: 'Inter', system-ui, sans-serif;
+    min-height: 100vh;
+    padding: 24px 16px;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .logo {
+    width: 40px;
+    height: 40px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+  }
+
+  .header h1 { font-size: 20px; font-weight: 700; }
+  .header p { font-size: 13px; color: var(--fg2); }
+
+  .back-link {
+    margin-left: auto;
+    color: var(--fg2);
+    text-decoration: none;
+    font-size: 13px;
+  }
+  .back-link:hover { color: var(--fg); }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 20px;
+    max-width: 640px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .card h2 {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: var(--fg);
+  }
+
+  label {
+    display: block;
+    font-size: 13px;
+    color: var(--fg2);
+    margin-bottom: 6px;
+    margin-top: 16px;
+  }
+  label:first-of-type { margin-top: 0; }
+
+  select, input[type="text"], input[type="date"] {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--fg);
+    padding: 10px 12px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  select:focus, input:focus { border-color: var(--accent); }
+
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 16px;
+  }
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(245, 166, 35, 0.05);
+  }
+  .drop-zone .icon { font-size: 36px; margin-bottom: 12px; }
+  .drop-zone p { color: var(--fg2); font-size: 14px; }
+  .drop-zone strong { color: var(--accent); }
+
+  #file-input { display: none; }
+
+  .file-info {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    background: rgba(245, 166, 35, 0.08);
+    border: 1px solid rgba(245, 166, 35, 0.3);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-top: 12px;
+  }
+  .file-info.visible { display: flex; }
+  .file-info .file-icon { font-size: 24px; }
+  .file-info .file-name { font-size: 14px; font-weight: 500; }
+  .file-info .file-size { font-size: 12px; color: var(--fg2); }
+
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    margin-top: 20px;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-secondary { background: var(--border); color: var(--fg); }
+
+  /* Progress */
+  .progress-card { display: none; }
+  .progress-card.visible { display: block; }
+
+  .progress-step {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .progress-step:last-child { border-bottom: none; }
+
+  .step-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .step-icon.pending { background: var(--border); color: var(--fg2); }
+  .step-icon.active { background: var(--accent); color: #000; animation: pulse 1s infinite; }
+  .step-icon.done { background: var(--success); color: #fff; }
+  .step-icon.error { background: var(--error); color: #fff; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+
+  .step-label { font-size: 14px; }
+  .step-sub { font-size: 12px; color: var(--fg2); margin-top: 2px; }
+
+  .progress-bar-wrap {
+    background: var(--border);
+    border-radius: 4px;
+    height: 6px;
+    margin: 16px 0 8px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 4px;
+    width: 0%;
+    transition: width 0.5s ease;
+  }
+  .progress-pct { font-size: 12px; color: var(--fg2); text-align: right; }
+
+  /* Auth */
+  #auth-gate {
+    max-width: 640px;
+    margin: 80px auto;
+    text-align: center;
+  }
+  #auth-gate h2 { margin-bottom: 12px; }
+  #auth-gate p { color: var(--fg2); margin-bottom: 24px; }
+
+  .sign-in-btn {
+    background: var(--accent2);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 32px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  #main-content { display: none; }
+  #main-content.visible { display: block; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 20px;
+    font-size: 14px;
+    z-index: 999;
+    opacity: 0;
+    transition: opacity 0.3s;
+    max-width: 400px;
+    text-align: center;
+  }
+  .toast.show { opacity: 1; }
+  .toast.success { border-color: var(--success); }
+  .toast.error { border-color: var(--error); }
+</style>
+</head>
+<body>
+
+<!-- Auth gate -->
+<div id="auth-gate">
+  <div style="font-size:48px;margin-bottom:16px;">🏀</div>
+  <h2>WildCat Vision</h2>
+  <p>Sign in with your coach account to upload game film.</p>
+  <button class="sign-in-btn" onclick="signIn()">Sign in with Google</button>
+</div>
+
+<!-- Main content (shown after auth) -->
+<div id="main-content">
+  <div class="header">
+    <div class="logo">🎥</div>
+    <div>
+      <h1>WildCat Vision</h1>
+      <p>Auto-generate stats from game film</p>
+    </div>
+    <a href="/" class="back-link">← Back to Tracker</a>
+  </div>
+
+  <!-- Upload form -->
+  <div class="card" id="upload-form-card">
+    <h2>Game Details</h2>
+
+    <label>Team</label>
+    <select id="team-select">
+      <option value="2031">2031 (Middle School)</option>
+      <option value="2032">2032</option>
+      <option value="2033">2033</option>
+    </select>
+
+    <label>Game Date</label>
+    <input type="date" id="game-date">
+
+    <label>Opponent</label>
+    <input type="text" id="opponent" placeholder="e.g. Dobie Middle School">
+
+    <label>Tournament / League</label>
+    <input type="text" id="tournament" placeholder="e.g. Judson ISD Middle School Season">
+
+    <h2 style="margin-top:24px;">Game Film</h2>
+
+    <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <div class="icon">📹</div>
+      <p><strong>Click to select</strong> or drag & drop your video</p>
+      <p style="margin-top:6px;font-size:12px;">MP4, MOV, AVI — up to 4GB</p>
+    </div>
+    <input type="file" id="file-input" accept="video/*">
+
+    <div class="file-info" id="file-info">
+      <span class="file-icon">🎬</span>
+      <div>
+        <div class="file-name" id="file-name-label">—</div>
+        <div class="file-size" id="file-size-label">—</div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="upload-btn" disabled onclick="startUpload()">
+      Analyze Game Film
+    </button>
+  </div>
+
+  <!-- Progress card -->
+  <div class="card progress-card" id="progress-card">
+    <h2>Processing...</h2>
+
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+    <div class="progress-pct" id="progress-pct">0%</div>
+
+    <div class="progress-step" id="step-upload">
+      <div class="step-icon pending" id="step-upload-icon">1</div>
+      <div>
+        <div class="step-label">Uploading video to cloud</div>
+        <div class="step-sub" id="step-upload-sub">Waiting...</div>
+      </div>
+    </div>
+
+    <div class="progress-step" id="step-detect">
+      <div class="step-icon pending" id="step-detect-icon">2</div>
+      <div>
+        <div class="step-label">Running player & ball detection</div>
+        <div class="step-sub">YOLOv8 frame analysis</div>
+      </div>
+    </div>
+
+    <div class="progress-step" id="step-ocr">
+      <div class="step-icon pending" id="step-ocr-icon">3</div>
+      <div>
+        <div class="step-label">Reading jersey numbers</div>
+        <div class="step-sub">OCR on player bounding boxes</div>
+      </div>
+    </div>
+
+    <div class="progress-step" id="step-stats">
+      <div class="step-icon pending" id="step-stats-icon">4</div>
+      <div>
+        <div class="step-label">Building stat sheet</div>
+        <div class="step-sub">Calculating OPI / DPI / TPI</div>
+      </div>
+    </div>
+
+    <div class="progress-step" id="step-save">
+      <div class="step-icon pending" id="step-save-icon">5</div>
+      <div>
+        <div class="step-label">Saving to Wildcat Tracker</div>
+        <div class="step-sub">Writing to Firestore</div>
+      </div>
+    </div>
+
+    <button class="btn btn-secondary" style="margin-top:16px;" onclick="cancelUpload()">Cancel</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Firebase SDKs -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut }
+    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, collection, addDoc, doc, updateDoc, serverTimestamp }
+    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { getStorage, ref, uploadBytesResumable, getDownloadURL }
+    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+  // ---- REPLACE WITH YOUR CONFIG ----
+  const firebaseConfig = {
+    apiKey: "AIzaSyBbhBhuY1U57TN6qbIKVC378SitNepTe4M",
+    authDomain: "wildcats-tracker.firebaseapp.com",
+    projectId: "wildcats-tracker",
+    storageBucket: "wildcats-tracker.appspot.com",
+    messagingSenderId: "663776602342",
+    appId: "1:663776602342:web:39bf67df58ece64c86b327",
+  };
+  // ----------------------------------
+
+  const CLOUD_RUN_URL = "https://game-analyzer-iuamveggoq-uc.a.run.app";
+
+  // Email allowlist — same as game.html
+  const ALLOWED_EMAILS = [
+    "blakeennis210@gmail.com",
+    // Add more coach emails here
+  ];
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const storage = getStorage(app);
+  const provider = new GoogleAuthProvider();
+
+  let currentUser = null;
+  let selectedFile = null;
+  let uploadTask = null;
+  let currentGameId = null;
+
+  // Auth
+  window.signIn = async () => {
+    try {
+      const result = await signInWithPopup(auth, provider);
+      if (!ALLOWED_EMAILS.includes(result.user.email)) {
+        await signOut(auth);
+        showToast("Access denied. Contact your admin.", "error");
+      }
+    } catch (e) {
+      showToast("Sign-in failed: " + e.message, "error");
+    }
+  };
+
+  onAuthStateChanged(auth, user => {
+    currentUser = user;
+    if (user && ALLOWED_EMAILS.includes(user.email)) {
+      document.getElementById("auth-gate").style.display = "none";
+      document.getElementById("main-content").classList.add("visible");
+      // Set today's date as default
+      document.getElementById("game-date").value = new Date().toISOString().split("T")[0];
+    } else {
+      document.getElementById("auth-gate").style.display = "block";
+      document.getElementById("main-content").classList.remove("visible");
+    }
+  });
+
+  // File selection
+  const fileInput = document.getElementById("file-input");
+  const dropZone = document.getElementById("drop-zone");
+
+  fileInput.addEventListener("change", e => handleFile(e.target.files[0]));
+
+  dropZone.addEventListener("dragover", e => {
+    e.preventDefault();
+    dropZone.classList.add("drag-over");
+  });
+  dropZone.addEventListener("dragleave", () => dropZone.classList.remove("drag-over"));
+  dropZone.addEventListener("drop", e => {
+    e.preventDefault();
+    dropZone.classList.remove("drag-over");
+    if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+  });
+
+  function handleFile(file) {
+    if (!file || !file.type.startsWith("video/")) {
+      showToast("Please select a video file.", "error");
+      return;
+    }
+    selectedFile = file;
+    document.getElementById("file-info").classList.add("visible");
+    document.getElementById("file-name-label").textContent = file.name;
+    document.getElementById("file-size-label").textContent = formatBytes(file.size);
+    checkReady();
+  }
+
+  function checkReady() {
+    const ready = selectedFile &&
+      document.getElementById("game-date").value &&
+      document.getElementById("opponent").value.trim();
+    document.getElementById("upload-btn").disabled = !ready;
+  }
+
+  ["game-date", "opponent", "tournament"].forEach(id => {
+    document.getElementById(id).addEventListener("input", checkReady);
+  });
+
+  // Upload + process
+  window.startUpload = async () => {
+    if (!selectedFile || !currentUser) return;
+
+    const team = document.getElementById("team-select").value;
+    const gameDate = document.getElementById("game-date").value;
+    const opponent = document.getElementById("opponent").value.trim();
+    const tournament = document.getElementById("tournament").value.trim();
+
+    // Create a game document in Firestore
+    const gameRef = await addDoc(collection(db, "games"), {
+      team,
+      date: gameDate,
+      opponent,
+      tournament,
+      vision_status: "uploading",
+      created_at: serverTimestamp(),
+      created_by: currentUser.email,
+    });
+    currentGameId = gameRef.id;
+
+    // Show progress UI
+    document.getElementById("upload-form-card").style.display = "none";
+    document.getElementById("progress-card").classList.add("visible");
+
+    // Step 1: Upload video
+    setStep("upload", "active");
+    const path = `videos/${currentGameId}/${selectedFile.name}`;
+    const storageRef = ref(storage, path);
+    uploadTask = uploadBytesResumable(storageRef, selectedFile);
+
+    uploadTask.on("state_changed",
+      snapshot => {
+        const pct = Math.round(snapshot.bytesTransferred / snapshot.totalBytes * 50);
+        setProgress(pct);
+        document.getElementById("step-upload-sub").textContent =
+          `${formatBytes(snapshot.bytesTransferred)} / ${formatBytes(snapshot.totalBytes)}`;
+      },
+      err => {
+        setStep("upload", "error");
+        showToast("Upload failed: " + err.message, "error");
+      },
+      async () => {
+        setStep("upload", "done");
+        setProgress(55);
+
+        // Step 2-4: Trigger Cloud Run processor
+        setStep("detect", "active");
+        try {
+          const bucket = firebaseConfig.storageBucket;
+          const resp = await fetch(`${CLOUD_RUN_URL}/process`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              bucket,
+              name: path,
+              gameId: currentGameId,
+              team,
+            }),
+          });
+
+          setStep("detect", "done");
+          setStep("ocr", "done");
+          setStep("stats", "done");
+          setProgress(90);
+
+          if (!resp.ok) {
+            const err = await resp.json();
+            throw new Error(err.error || "Processing failed");
+          }
+
+          // Step 5: Save confirmation
+          setStep("save", "active");
+          await updateDoc(doc(db, "games", currentGameId), {
+            vision_status: "complete",
+          });
+          setStep("save", "done");
+          setProgress(100);
+
+          showToast("Stats ready! Redirecting to tracker...", "success");
+          setTimeout(() => { window.location.href = `/`; }, 2500);
+
+        } catch (e) {
+          setStep("detect", "error");
+          showToast("Processing error: " + e.message, "error");
+          await updateDoc(doc(db, "games", currentGameId), {
+            vision_status: "failed",
+            vision_error: e.message,
+          });
+        }
+      }
+    );
+  };
+
+  window.cancelUpload = () => {
+    if (uploadTask) uploadTask.cancel();
+    document.getElementById("progress-card").classList.remove("visible");
+    document.getElementById("upload-form-card").style.display = "block";
+  };
+
+  // Helpers
+  function setStep(stepId, state) {
+    const icon = document.getElementById(`step-${stepId}-icon`);
+    icon.className = `step-icon ${state}`;
+    const labels = { pending: "⬤", active: "⟳", done: "✓", error: "✗" };
+    const nums = { upload: 1, detect: 2, ocr: 3, stats: 4, save: 5 };
+    icon.textContent = state === "pending" ? nums[stepId] : labels[state];
+  }
+
+  function setProgress(pct) {
+    document.getElementById("progress-bar").style.width = pct + "%";
+    document.getElementById("progress-pct").textContent = pct + "%";
+  }
+
+  function formatBytes(bytes) {
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / 1024 / 1024).toFixed(1) + " MB";
+  }
+
+  function showToast(msg, type = "") {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.className = `toast ${type} show`;
+    setTimeout(() => t.classList.remove("show"), 4000);
+  }
+</script>
+</body>
+</html>
