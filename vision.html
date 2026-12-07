@@ -290,7 +290,7 @@
     <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
       <div class="icon">📹</div>
       <p><strong>Click to select</strong> or drag & drop your video</p>
-      <p style="margin-top:6px;font-size:12px;">MP4, MOV, AVI — up to 4GB</p>
+      <p style="margin-top:6px;font-size:12px;">MP4, MOV, AVI</p>
     </div>
     <input type="file" id="file-input" accept="video/*">
 
@@ -534,26 +534,19 @@
             }),
           });
 
-          setStep("detect", "done");
-          setStep("ocr", "done");
-          setStep("stats", "done");
-          setProgress(90);
-
           if (!resp.ok) {
-            const err = await resp.json();
-            throw new Error(err.error || "Processing failed");
+            const err = await resp.json().catch(() => ({}));
+            throw new Error(err.error || "Could not start analysis");
           }
 
-          // Step 5: Save confirmation
-          setStep("save", "active");
-          await updateDoc(doc(db, "games", currentGameId), {
-            vision_status: "complete",
-          });
-          setStep("save", "done");
+          // The analysis job runs in the background and sets vision_status itself.
+          // Upload is done; analysis steps stay "in progress" because they continue server-side.
+          setStep("detect", "active");
+          setStep("ocr", "active");
+          setStep("stats", "active");
           setProgress(100);
 
-          showToast("Stats ready! Redirecting to tracker...", "success");
-          setTimeout(() => { window.location.href = `/`; }, 2500);
+          showToast("Film uploaded. Analysis is running in the background. You can close this page; stats appear on the game when done.", "success");
 
         } catch (e) {
           setStep("detect", "error");
