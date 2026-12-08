@@ -242,6 +242,11 @@
   .toast.show { opacity: 1; }
   .toast.success { border-color: var(--success); }
   .toast.error { border-color: var(--error); }
+
+  .color-row { display: flex; align-items: center; gap: 10px; }
+  .color-row select { flex: 1; min-width: 0; }
+  .color-row input[type="color"] { width: 44px; height: 40px; padding: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+  .swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border); flex: none; }
 </style>
 </head>
 <body>
@@ -288,6 +293,24 @@
 
     <label>Tournament / League</label>
     <input type="text" id="tournament" placeholder="e.g. Judson ISD Middle School Season">
+
+    <h2 style="margin-top:24px;">Jersey Colors</h2>
+    <p style="font-size:12px;color:var(--fg2);margin-bottom:8px;">Used to tell your players from the other team. Pick the main color of each uniform top.</p>
+
+    <label>Wildcats jersey color</label>
+    <div class="color-row">
+      <select id="wc-color" class="color-select"></select>
+      <input type="color" id="wc-custom" value="#c0282d" hidden>
+      <span class="swatch" id="wc-swatch"></span>
+    </div>
+
+    <label>Opponent jersey color</label>
+    <div class="color-row">
+      <select id="opp-color" class="color-select"></select>
+      <input type="color" id="opp-custom" value="#f5f5f5" hidden>
+      <span class="swatch" id="opp-swatch"></span>
+    </div>
+    <p id="color-warning" style="font-size:12px;color:var(--error);margin-top:6px;" hidden>Pick two different colors.</p>
 
     <h2 style="margin-top:24px;">Game Film</h2>
 
@@ -463,11 +486,56 @@
   }
 
   function checkReady() {
+    const wc = getColor("wc-color", "wc-custom");
+    const opp = getColor("opp-color", "opp-custom");
+    const same = !!wc && wc.toLowerCase() === opp.toLowerCase();
+    const warn = document.getElementById("color-warning");
+    if (warn) warn.hidden = !same;
     const ready = selectedFile &&
       document.getElementById("game-date").value &&
-      document.getElementById("opponent").value.trim();
+      document.getElementById("opponent").value.trim() &&
+      wc && opp && !same;
     document.getElementById("upload-btn").disabled = !ready;
   }
+
+  // Jersey colors: named choices plus a custom picker
+  const JERSEY_COLORS = [
+    ["Red", "#c0282d"], ["Maroon", "#7a1f2b"], ["Orange", "#e8742a"],
+    ["Gold / Yellow", "#e8c52e"], ["Green", "#2a8a4a"], ["Navy", "#1c2a5e"],
+    ["Royal Blue", "#2a5bd7"], ["Light Blue", "#6fb4e8"], ["Purple", "#6a3fa0"],
+    ["White", "#f5f5f5"], ["Gray", "#8a8a8a"], ["Black", "#141414"],
+  ];
+
+  function setupColor(selectId, customId, swatchId, defaultName) {
+    const sel = document.getElementById(selectId);
+    const custom = document.getElementById(customId);
+    const swatch = document.getElementById(swatchId);
+    sel.innerHTML = '<option value="">Choose a color...</option>' +
+      JERSEY_COLORS.map(([n, hex]) => `<option value="${hex}">${n}</option>`).join("") +
+      '<option value="custom">Custom...</option>';
+    const update = () => {
+      custom.hidden = sel.value !== "custom";
+      const hex = getColor(selectId, customId);
+      swatch.style.background = hex || "transparent";
+      checkReady();
+    };
+    sel.addEventListener("change", update);
+    custom.addEventListener("input", update);
+    if (defaultName) {
+      const m = JERSEY_COLORS.find(([n]) => n === defaultName);
+      if (m) sel.value = m[1];
+    }
+    update();
+  }
+
+  function getColor(selectId, customId) {
+    const v = document.getElementById(selectId).value;
+    if (v === "custom") return document.getElementById(customId).value;
+    return v || "";
+  }
+
+  setupColor("wc-color", "wc-custom", "wc-swatch");
+  setupColor("opp-color", "opp-custom", "opp-swatch");
 
   ["game-date", "opponent", "tournament"].forEach(id => {
     document.getElementById(id).addEventListener("input", checkReady);
@@ -481,6 +549,8 @@
     const gameDate = document.getElementById("game-date").value;
     const opponent = document.getElementById("opponent").value.trim();
     const tournament = document.getElementById("tournament").value.trim();
+    const wildcatColor = getColor("wc-color", "wc-custom");
+    const opponentColor = getColor("opp-color", "opp-custom");
 
     // Create a game document in Firestore
     const gameRef = await addDoc(collection(db, "games"), {
@@ -488,6 +558,8 @@
       date: gameDate,
       opponent,
       tournament,
+      wildcat_color: wildcatColor,
+      opponent_color: opponentColor,
       vision_status: "uploading",
       created_at: serverTimestamp(),
       created_by: currentUser.email,
@@ -535,6 +607,8 @@
               name: path,
               gameId: currentGameId,
               team,
+              wildcatColor,
+              opponentColor,
             }),
           });
 
